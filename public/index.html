@@ -208,7 +208,7 @@
     <div class="snip-head"><strong>Node: pay and get the result</strong> <span class="tag">illustrative</span><button type="button" class="copy" data-copy="snipNode">Copy</button></div>
 <pre id="snipNode">// npm install @x402/fetch @x402/stellar
 // Illustrative. Use a funded Stellar TESTNET key with testnet USDC. Never a mainnet key.
-import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { wrapFetchWithPayment, x402Client, decodePaymentResponseHeader } from "@x402/fetch";
 import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 
@@ -223,8 +223,25 @@ url.search = new URLSearchParams({
 }).toString();
 
 const res = await fetchWithPay(url);
-const body = await res.json();
-console.log(body.result.verdict, body.receipt.transaction, body.receipt.explorer);</pre>
+const { result } = await res.json();
+const receipt = decodePaymentResponseHeader(res.headers.get("PAYMENT-RESPONSE"));
+console.log(result.verdict, "paid in Stellar tx", receipt.transaction);</pre>
+
+    <div class="snip-head"><strong>Any MCP agent (Claude Desktop and others): a paid tool with a spending cap</strong><button type="button" class="copy" data-copy="snipMcp">Copy</button></div>
+<pre id="snipMcp">{
+  "mcpServers": {
+    "sealready-check": {
+      "command": "node",
+      "args": ["/path/to/sealready-check-x402/agent/mcp.mjs"],
+      "env": {
+        "AGENT_SECRET": "S...  (Stellar TESTNET key with testnet USDC)",
+        "SEALREADY_URL": "BASE_URL",
+        "MAX_SPEND_USDC": "0.50"
+      }
+    }
+  }
+}</pre>
+    <p class="muted" style="margin-top:8px">The agent gets a <code>sealready_check</code> tool. Each call pays 0.02 USDC on Stellar by itself and stops paying when it hits the cap. Any settled payment can be checked at <code>/api/receipt?tx=HASH</code>.</p>
   </section>
 </main>
 
@@ -276,6 +293,7 @@ console.log(body.result.verdict, body.receipt.transaction, body.receipt.explorer
     'curl -s -D - -o /dev/null "' + origin + '/api/check?state=AR&level=misdemeanor&outcome=convicted&years=3&completed=yes&pending=no" \\\n' +
     '  | grep -i "^payment-required:" | cut -d" " -f2 | tr -d "\\r" | base64 -d | jq .';
   $("snipNode").textContent = $("snipNode").textContent.replace("BASE_URL", origin);
+  $("snipMcp").textContent = $("snipMcp").textContent.replace("BASE_URL", origin);
 
   document.querySelectorAll("button[data-copy]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -323,6 +341,7 @@ console.log(body.result.verdict, body.receipt.transaction, body.receipt.explorer
         '<div class="hash" style="margin-top:6px">tx '+link(ex, settlement.transaction)+'</div>' +
         (settlement.payer ? '<div class="muted hash">payer '+esc(settlement.payer)+'</div>' : '') +
         (settlement.network ? '<div class="muted hash">network '+esc(settlement.network)+'</div>' : '') +
+        '<div style="margin-top:6px">'+link('/api/receipt?tx='+encodeURIComponent(settlement.transaction), 'Verify this receipt on-chain')+'</div>' +
         '</div>';
     }
     card.innerHTML = html;

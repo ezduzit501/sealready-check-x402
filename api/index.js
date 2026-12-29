@@ -42,6 +42,7 @@ app.get("/api/info", (req, res) => {
       paid: `${b}/api/check?state=AR&level=misdemeanor&outcome=convicted&years=2&completed=yes&pending=no`,
       demo: `${b}/api/demo?state=AZ&level=felony&felony_class=class%206&outcome=convicted&years=6&completed=yes&pending=no`,
       recent: `${b}/api/recent`,
+      receipt: `${b}/api/receipt?tx=<transaction hash>`,
     },
     disclaimer: "Informational screening only. Not legal advice. Not a government or court service.",
   });
@@ -54,9 +55,21 @@ app.get("/api/check", checkPaywall(), (req, res) => {
   res.status(result.ok ? 200 : 400).json({ result, network: NETWORK });
 });
 
+// Best-effort per-instance rate limit so the free demo can't be used to drain the demo wallet.
+const hits = new Map();
+function limited(req, max = 6, windowMs = 60_000) {
+  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "anon";
+  const now = Date.now();
+  const arr = (hits.get(ip) || []).filter((t) => now - t < windowMs);
+  arr.push(now);
+  hits.set(ip, arr);
+  return arr.length > max;
+}
+
 // Free demo: runs the server-side agent (its own testnet wallet) against /api/check over real HTTP.
 app.get("/api/demo", async (req, res) => {
   if (!AGENT_SECRET) return res.status(500).json({ error: "demo agent not configured" });
+  if (limited(req)) return res.status(429).json({ error: "Too many demo runs from your address. Try again in a minute." });
   const q = pick(req.query);
   const pre = checkEligibility(q);
   if (!pre.ok) return res.status(400).json({ error: pre.error, field: pre.field }); // don't make the agent pay for bad input
@@ -89,6 +102,37 @@ app.get("/api/setup", async (req, res) => {
   if (!process.env.SETUP_TOKEN || req.query.token !== process.env.SETUP_TOKEN) return res.status(403).json({ error: "forbidden" });
   try { res.json(await runSetup(process.env, req.query.mode === "custom" ? "custom" : "usdc")); }
   catch (e) { res.status(500).json({ error: String(e?.message || e), stack: String(e?.stack || "").slice(0, 800) }); }
+});
+
+// Receipt verification: proves on-chain that a transaction paid this API the check price.
+// Reads the settled Soroban transfer from Horizon (asset_balance_changes) for the given hash.
+app.get("/api/receipt", async (req, res) => {
+  const tx = String(req.query.tx || "");
+  if (!/^[0-9a-f]{64}$/i.test(tx)) return res.status(400).json({ error: "tx must be a 64-character hex transaction hash" });
+  try {
+    const r = await fetch(`${HORIZON_URL}/transactions/${tx}/operations?limit=10`);
+    if (r.status === 404) return res.status(404).json({ valid: false, error: "transaction not found on Stellar testnet" });
+    const j = await r.json();
+    const ops = j?._embedded?.records || [];
+    const changes = ops.flatMap((o) => (o.asset_balance_changes || []).map((c) => ({ ...c, created_at: o.created_at, successful: o.transaction_successful })));
+    const pay = changes.find((c) => c.to === PAY_TO && c.type === "transfer");
+    const atomic = pay ? Math.round(Number(pay.amount) * 1e7) : 0;
+    const valid = Boolean(pay && pay.successful !== false && atomic >= Number(PRICE_ATOMIC));
+    res.setHeader("Cache-Control", "s-maxage=300");
+    res.json({
+      valid,
+      transaction: tx,
+      explorer: EXPLORER_TX(tx),
+      payer: pay?.from || null,
+      payTo: PAY_TO,
+      amount: pay?.amount || null,
+      asset: pay ? `${pay.asset_code || ""}${pay.asset_issuer ? ":" + pay.asset_issuer : ""}` : null,
+      settledAt: pay?.created_at || null,
+      note: valid ? "This transaction paid for one SealReady Check." : "No qualifying payment to this API was found in this transaction.",
+    });
+  } catch (e) {
+    res.status(500).json({ error: String(e?.message || e) });
+  }
 });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, network: NETWORK }));
