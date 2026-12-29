@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SealReady Check | pay-per-check record sealing screening on Stellar (x402)</title>
+<meta name="description" content="An x402 API on Stellar testnet. AI agents screen Arkansas, Texas and Arizona record sealing eligibility for $0.02 USDC per check. Informational only. Not legal advice.">
+<style>
+  :root{
+    --bg:#0a0f0c; --panel:#111a14; --panel2:#16231b; --line:#24382b;
+    --text:#e8f1ea; --muted:#9fb5a6; --accent:#3dff8f; --accent2:#b6ff3d;
+    --warn:#ffcc4d; --bad:#ff6b6b; --info:#6bc7ff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+  a{color:var(--accent)}
+  .wrap{max-width:980px;margin:0 auto;padding:0 18px}
+  header.hero{padding:48px 0 28px;border-bottom:1px solid var(--line);
+    background:radial-gradient(900px 300px at 20% -10%,rgba(61,255,143,.14),transparent 70%)}
+  h1{font-size:clamp(2rem,6vw,3.2rem);margin:0 0 8px;letter-spacing:-.02em}
+  h1 span{color:var(--accent)}
+  .pitch{font-size:1.15rem;color:var(--muted);max-width:720px;margin:0 0 16px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .badge{font:600 .78rem/1 var(--mono);padding:7px 10px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--accent2)}
+  .notice{border:1px solid var(--warn);color:var(--warn);background:rgba(255,204,77,.06);
+    padding:10px 14px;border-radius:10px;font-size:.95rem}
+  section{padding:30px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:1.4rem;margin:0 0 14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  form .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
+  select,input{width:100%;padding:10px 11px;border-radius:9px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);font-size:1rem}
+  select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .help{font-size:.75rem;color:var(--muted);margin-top:3px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;font-weight:700;font-size:1rem}
+  button.primary{background:var(--accent);color:#04140a}
+  button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  button:disabled{opacity:.55;cursor:wait}
+  .timeline{list-style:none;margin:18px 0 0;padding:0;position:relative}
+  .timeline li{position:relative;padding:0 0 16px 34px;opacity:0;transform:translateY(6px);
+    transition:opacity .35s,transform .35s}
+  .timeline li.show{opacity:1;transform:none}
+  .timeline li::before{content:"";position:absolute;left:9px;top:22px;bottom:0;width:2px;background:var(--line)}
+  .timeline li:last-child::before{display:none}
+  .dot{position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:50%;
+    background:var(--panel2);border:2px solid var(--accent);display:grid;place-items:center;
+    font:700 .7rem/1 var(--mono);color:var(--accent)}
+  .step-label{font-weight:700}
+  .step-t{font:.75rem var(--mono);color:var(--muted);margin-left:6px}
+  .step-detail{font:.82rem/1.45 var(--mono);color:var(--muted);word-break:break-all;white-space:pre-wrap}
+  .verdict{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:800;font-size:.9rem;
+    text-transform:uppercase;letter-spacing:.03em}
+  .v-likely_eligible{background:rgba(61,255,143,.15);color:var(--accent);border:1px solid var(--accent)}
+  .v-possibly_eligible{background:rgba(107,199,255,.12);color:var(--info);border:1px solid var(--info)}
+  .v-needs_review{background:rgba(255,204,77,.12);color:var(--warn);border:1px solid var(--warn)}
+  .v-likely_not_eligible{background:rgba(255,107,107,.12);color:var(--bad);border:1px solid var(--bad)}
+  .result h3{margin:14px 0 6px;font-size:1rem;color:var(--accent2)}
+  .result ul{margin:0;padding-left:20px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:12px;font-size:.95rem}
+  .kv b{color:var(--muted);font-weight:600}
+  .disclaimer{margin-top:14px;font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+  .settled{margin-top:16px;border:1px solid var(--accent);background:rgba(61,255,143,.06);
+    border-radius:12px;padding:14px}
+  .settled strong{color:var(--accent)}
+  .hash{font:.85rem var(--mono);word-break:break-all}
+  pre{background:#060a07;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;
+    font:.82rem/1.5 var(--mono);color:#cfe9d6;margin:8px 0 0}
+  .err{border-color:var(--bad)!important}
+  .err-title{color:var(--bad);font-weight:700}
+  .status{font:700 1rem var(--mono)}
+  .s402{color:var(--warn)} .s200{color:var(--accent)}
+  .recent{list-style:none;margin:0;padding:0}
+  .recent li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+  .recent li:last-child{border-bottom:0}
+  .muted{color:var(--muted)}
+  .tag{font:600 .7rem var(--mono);color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:2px 6px}
+  .snip-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px}
+  .copy{padding:6px 10px;font-size:.8rem;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  footer{padding:28px 0 40px;color:var(--muted);font-size:.9rem}
+  .hidden{display:none}
+  @media (max-width:560px){ header.hero{padding-top:32px} button{width:100%} }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>SealReady <span>Check</span></h1>
+    <p class="pitch">AI agents ask if someone may qualify to seal a criminal record in Arkansas, Texas or Arizona. They pay 2 cents per check over x402 on Stellar. No account, no API key, no subscription.</p>
+    <div class="badges">
+      <span class="badge">Stellar testnet</span>
+      <span class="badge">x402</span>
+      <span class="badge">USDC $0.02/check</span>
+    </div>
+    <p class="notice"><strong>Informational screening only. Not legal advice. Not a government or court service.</strong> Testnet only. No real money moves.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="try">
+    <h2>Try it</h2>
+    <form id="f" class="card" onsubmit="return false">
+      <div class="grid">
+        <div>
+          <label for="state">State</label>
+          <select id="state" name="state">
+            <option value="AR">Arkansas</option>
+            <option value="TX">Texas</option>
+            <option value="AZ">Arizona</option>
+          </select>
+        </div>
+        <div>
+          <label for="level">Offense level</label>
+          <select id="level" name="level">
+            <option value="misdemeanor">Misdemeanor</option>
+            <option value="felony">Felony</option>
+            <option value="violation">Violation / infraction</option>
+          </select>
+        </div>
+        <div>
+          <label for="outcome">How the case ended</label>
+          <select id="outcome" name="outcome">
+            <option value="convicted">Convicted</option>
+            <option value="dismissed">Dismissed</option>
+            <option value="acquitted">Acquitted / found not guilty</option>
+            <option value="deferred">Deferred adjudication / probation before judgment</option>
+            <option value="not_charged">Arrested, never charged</option>
+          </select>
+        </div>
+        <div>
+          <label for="years">Years since everything was finished</label>
+          <input id="years" name="years" type="number" min="0" max="80" step="1" value="5" inputmode="numeric">
+          <div class="help">Whole years since sentence, probation or deferral ended (or since arrest/dismissal).</div>
+        </div>
+        <div>
+          <label for="completed">Sentence, probation and fines all done?</label>
+          <select id="completed" name="completed">
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div>
+          <label for="pending">Any criminal charges pending now?</label>
+          <select id="pending" name="pending">
+            <option value="no">No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </div>
+        <div>
+          <label for="category">Offense type</label>
+          <select id="category" name="category">
+            <option value="none">None of these</option>
+            <option value="violent">Violent offense</option>
+            <option value="sex">Sex offense</option>
+            <option value="dwi">DWI / DUI</option>
+            <option value="family_violence">Family violence</option>
+            <option value="other_excluded">Other excluded offense</option>
+          </select>
+        </div>
+        <div>
+          <label for="felony_class">Felony class (optional)</label>
+          <input id="felony_class" name="felony_class" type="text" maxlength="40" placeholder='e.g. "Class D", "state jail", "class 6"'>
+        </div>
+      </div>
+      <div class="btns">
+        <button type="button" class="primary" id="runAgent">Run the AI agent (pays on Stellar testnet)</button>
+        <button type="button" class="secondary" id="raw402">See the raw 402</button>
+      </div>
+      <p class="help" style="margin-top:10px">This form sends only the fields above. The API logs no inputs and stores no personal data.</p>
+    </form>
+
+    <div id="agentOut" class="hidden" style="margin-top:18px">
+      <div class="card">
+        <h2 style="margin-bottom:4px">Agent run</h2>
+        <div class="muted" id="agentMeta"></div>
+        <ol class="timeline" id="timeline"></ol>
+      </div>
+      <div class="card result hidden" id="resultCard" style="margin-top:14px"></div>
+    </div>
+
+    <div id="rawOut" class="card hidden" style="margin-top:18px">
+      <h2 style="margin-bottom:6px">Raw response from <code>/api/check</code> (no payment)</h2>
+      <div>Status: <span class="status" id="rawStatus"></span></div>
+      <div class="muted" id="rawNote" style="margin-top:6px"></div>
+      <pre id="rawBody"></pre>
+    </div>
+  </section>
+
+  <section id="recent">
+    <h2>Recent paid checks on-chain</h2>
+    <div class="card">
+      <ul class="recent" id="recentList"><li class="muted">Loading from Horizon...</li></ul>
+      <div class="btns" style="margin-top:10px"><button type="button" class="secondary copy" id="refreshRecent">Refresh</button></div>
+    </div>
+  </section>
+
+  <section id="builders">
+    <h2>For agent builders</h2>
+    <p class="muted">One HTTP call. The first response is a <code>402 Payment Required</code> with a <code>PAYMENT-REQUIRED</code> header (base64 JSON). Your x402 client signs a Soroban authorization for a USDC transfer, retries with <code>PAYMENT-SIGNATURE</code>, and gets the result plus the Stellar transaction hash in <code>PAYMENT-RESPONSE</code>. Free metadata lives at <a href="/api/info">/api/info</a>.</p>
+
+    <div class="snip-head"><strong>curl: see the 402</strong><button type="button" class="copy" data-copy="snipCurl">Copy</button></div>
+<pre id="snipCurl"></pre>
+
+    <div class="snip-head"><strong>Node: pay and get the result</strong> <span class="tag">illustrative</span><button type="button" class="copy" data-copy="snipNode">Copy</button></div>
+<pre id="snipNode">// npm install @x402/fetch @x402/stellar
+// Illustrative. Use a funded Stellar TESTNET key with testnet USDC. Never a mainnet key.
+import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { createEd25519Signer } from "@x402/stellar";
+import { ExactStellarScheme } from "@x402/stellar/exact/client";
+
+const signer = createEd25519Signer(process.env.STELLAR_SECRET, "stellar:testnet");
+const client = new x402Client().register("stellar:*", new ExactStellarScheme(signer));
+const fetchWithPay = wrapFetchWithPayment(fetch, client);
+
+const url = new URL("/api/check", "BASE_URL");
+url.search = new URLSearchParams({
+  state: "AR", level: "misdemeanor", outcome: "convicted",
+  years: "3", completed: "yes", pending: "no", category: "none",
+}).toString();
+
+const res = await fetchWithPay(url);
+const body = await res.json();
+console.log(body.result.verdict, body.receipt.transaction, body.receipt.explorer);</pre>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Built by James Hensley / Reclaimed Ventures LLC for Stellar Hacks: Full Orbit. Testnet only. No real money moves.</p>
+  <p><a href="https://sealready.online" rel="noopener">sealready.online</a></p>
+  <p>Informational screening only. Not legal advice. Not a government or court service. Not affiliated with any court or state agency.</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var FIELDS = ["state","level","outcome","years","completed","pending","category","felony_class"];
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function safeUrl(u){
+    try { var x = new URL(u, location.href); return (x.protocol === "https:" || x.protocol === "http:") ? x.href : null; }
+    catch(e){ return null; }
+  }
+  function link(u, text){
+    var s = safeUrl(u);
+    return s ? '<a href="'+esc(s)+'" target="_blank" rel="noopener">'+esc(text || u)+'</a>' : esc(text || u || "");
+  }
+  function explorerFor(hash){ return "https://stellar.expert/explorer/testnet/tx/" + encodeURIComponent(hash); }
+  function pretty(v){ try { return JSON.stringify(v, null, 2); } catch(e){ return String(v); } }
+
+  function query(){
+    var p = new URLSearchParams();
+    FIELDS.forEach(function(k){
+      var el = $(k); if (!el) return;
+      var v = String(el.value || "").trim();
+      if (k === "felony_class" && !v) return;
+      p.set(k, v);
+    });
+    return p.toString();
+  }
+
+  // Snippet with the real origin filled in.
+  var origin = location.origin && location.origin !== "null" ? location.origin : "https://LIVE_URL";
+  $("snipCurl").textContent =
+    '# Unpaid request returns 402 with a PAYMENT-REQUIRED header\n' +
+    'curl -i "' + origin + '/api/check?state=AR&level=misdemeanor&outcome=convicted&years=3&completed=yes&pending=no&category=none"\n\n' +
+    '# Decode the payment requirements\n' +
+    'curl -s -D - -o /dev/null "' + origin + '/api/check?state=AR&level=misdemeanor&outcome=convicted&years=3&completed=yes&pending=no" \\\n' +
+    '  | grep -i "^payment-required:" | cut -d" " -f2 | tr -d "\\r" | base64 -d | jq .';
+  $("snipNode").textContent = $("snipNode").textContent.replace("BASE_URL", origin);
+
+  document.querySelectorAll("button[data-copy]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var t = $(b.getAttribute("data-copy")).textContent;
+      var done = function(){ b.textContent = "Copied"; setTimeout(function(){ b.textContent = "Copy"; }, 1400); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){});
+    });
+  });
+
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function setBusy(on){ $("runAgent").disabled = on; $("raw402").disabled = on; }
+
+  function renderList(title, arr){
+    if (!arr || !arr.length) return "";
+    return "<h3>"+esc(title)+"</h3><ul>" + arr.map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("") + "</ul>";
+  }
+
+  function renderResult(r, settlement){
+    var card = $("resultCard");
+    card.classList.remove("hidden","err");
+    if (!r || r.ok === false){
+      card.classList.add("err");
+      card.innerHTML = '<div class="err-title">The screening returned an error</div><pre>'+esc(pretty(r))+'</pre>';
+      return;
+    }
+    var wp = r.waitingPeriod || {};
+    var metTxt = wp.met === true ? "met" : wp.met === false ? "not met yet" : "unclear";
+    var req = (wp.requiredYears === null || wp.requiredYears === undefined) ? "none or varies" : wp.requiredYears + " yr";
+    var v = String(r.verdict || "needs_review");
+    var html = '<span class="verdict v-'+esc(v)+'">'+esc(v.replace(/_/g," "))+'</span>' +
+      '<div class="kv"><b>State</b><span>'+esc(r.state)+'</span>' +
+      '<b>Remedy</b><span>'+esc(r.remedy || "None identified")+'</span>' +
+      '<b>Waiting period</b><span>'+esc(req)+' required, '+esc(wp.metYears != null ? wp.metYears : "?")+' yr passed ('+esc(metTxt)+')</span>' +
+      (r.rulesVersion ? '<b>Rules version</b><span>'+esc(r.rulesVersion)+'</span>' : '') + '</div>' +
+      renderList("Why", r.reasons) + renderList("Blockers", r.blockers) + renderList("Next steps", r.nextSteps);
+    if (r.citations && r.citations.length){
+      html += "<h3>Sources</h3><ul>" + r.citations.map(function(c){
+        return "<li>" + link(c.url, c.label || c.url) + "</li>";
+      }).join("") + "</ul>";
+    }
+    html += '<div class="disclaimer">'+esc(r.disclaimer || "Informational screening only. Not legal advice. Not a government or court service.")+'</div>';
+    if (settlement && settlement.transaction){
+      var ex = settlement.explorer || explorerFor(settlement.transaction);
+      html += '<div class="settled"><strong>Settled on Stellar testnet</strong>' +
+        '<div class="hash" style="margin-top:6px">tx '+link(ex, settlement.transaction)+'</div>' +
+        (settlement.payer ? '<div class="muted hash">payer '+esc(settlement.payer)+'</div>' : '') +
+        (settlement.network ? '<div class="muted hash">network '+esc(settlement.network)+'</div>' : '') +
+        '</div>';
+    }
+    card.innerHTML = html;
+  }
+
+  var FALLBACK_STEPS = ["402 Payment Required","Agent signs payment","Facilitator settles on Stellar","200 result"];
+
+  async function runAgent(){
+    setBusy(true);
+    $("rawOut").classList.add("hidden");
+    $("agentOut").classList.remove("hidden");
+    $("resultCard").classList.add("hidden");
+    var tl = $("timeline"); tl.innerHTML = "";
+    $("agentMeta").textContent = "Agent is calling /api/check, paying, and retrying. This can take 10 to 30 seconds on testnet...";
+    var pending = document.createElement("li");
+    pending.innerHTML = '<span class="dot">...</span><span class="step-label">Working</span><div class="step-detail">Waiting for the agent to finish on Stellar testnet</div>';
+    tl.appendChild(pending); requestAnimationFrame(function(){ pending.classList.add("show"); });
+
+    var data, status = 0;
+    try {
+      var res = await fetch("/api/demo?" + query(), { headers: { "Accept": "application/json" } });
+      status = res.status;
+      var text = await res.text();
+      try { data = JSON.parse(text); } catch(e){ data = { error: "Non-JSON response", status: status, body: text.slice(0, 2000) }; }
+    } catch(e){
+      data = { error: "Network error", detail: String(e && e.message || e) };
+    }
+    tl.innerHTML = "";
+
+    var steps = (data && Array.isArray(data.steps)) ? data.steps : [];
+    if (!steps.length && data && data.result){
+      steps = FALLBACK_STEPS.map(function(l){ return { label: l, detail: "" }; });
+    }
+    for (var i = 0; i < steps.length; i++){
+      var s = steps[i] || {};
+      var li = document.createElement("li");
+      var t = (s.t !== undefined && s.t !== null) ? (typeof s.t === "number" ? s.t + " ms" : String(s.t)) : "";
+      var detail = (s.detail && typeof s.detail === "object") ? pretty(s.detail) : (s.detail || "");
+      li.innerHTML = '<span class="dot">'+(i+1)+'</span><span class="step-label">'+esc(s.label || "Step")+'</span>' +
+        (t ? '<span class="step-t">'+esc(t)+'</span>' : '') +
+        (detail ? '<div class="step-detail">'+esc(detail)+'</div>' : '');
+      tl.appendChild(li);
+      await sleep(60);
+      li.classList.add("show");
+      await sleep(450);
+    }
+
+    var failed = !data || status >= 400 || data.error || (!data.result && !steps.length);
+    if (failed){
+      $("agentMeta").textContent = "The agent run did not finish." + (status ? " HTTP " + status + "." : "");
+      var card = $("resultCard");
+      card.classList.remove("hidden"); card.classList.add("err");
+      card.innerHTML = '<div class="err-title">Error</div><pre>'+esc(pretty(data))+'</pre>';
+    } else {
+      $("agentMeta").textContent = "Done" + (data.durationMs ? " in " + (data.durationMs/1000).toFixed(1) + " s" : "") + ". The agent paid $0.02 testnet USDC for this check.";
+      renderResult(data.result, data.settlement);
+      loadRecent();
+    }
+    setBusy(false);
+  }
+
+  function decodeB64Json(h){
+    try {
+      var bin = atob(h.trim());
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var txt = new TextDecoder().decode(bytes);
+      try { return pretty(JSON.parse(txt)); } catch(e){ return txt; }
+    } catch(e){ return null; }
+  }
+
+  async function raw402(){
+    setBusy(true);
+    $("agentOut").classList.add("hidden");
+    var out = $("rawOut"); out.classList.remove("hidden","err");
+    $("rawStatus").textContent = "..."; $("rawStatus").className = "status";
+    $("rawNote").textContent = ""; $("rawBody").textContent = "";
+    try {
+      var res = await fetch("/api/check?" + query(), { headers: { "Accept": "application/json" } });
+      $("rawStatus").textContent = res.status + " " + (res.statusText || "");
+      $("rawStatus").className = "status " + (res.status === 402 ? "s402" : res.status === 200 ? "s200" : "");
+      var hdr = res.headers.get("PAYMENT-REQUIRED") || res.headers.get("X-PAYMENT-REQUIRED");
+      var body = await res.text();
+      var decoded = hdr ? decodeB64Json(hdr) : null;
+      if (decoded){
+        $("rawNote").textContent = "Decoded PAYMENT-REQUIRED header (base64 JSON). This is what an x402 client reads to know what to pay, to whom, on which network.";
+        $("rawBody").textContent = decoded;
+      } else {
+        $("rawNote").textContent = hdr ? "PAYMENT-REQUIRED header present but not decodable. Raw header and body:" :
+          "No PAYMENT-REQUIRED header visible to the browser. Showing the response body.";
+        var shown = body; try { shown = pretty(JSON.parse(body)); } catch(e){}
+        $("rawBody").textContent = (hdr ? "PAYMENT-REQUIRED: " + hdr + "\n\n" : "") + (shown || "(empty body)");
+      }
+    } catch(e){
+      out.classList.add("err");
+      $("rawStatus").textContent = "error";
+      $("rawBody").textContent = pretty({ error: "Network error", detail: String(e && e.message || e) });
+    }
+    setBusy(false);
+  }
+
+  async function loadRecent(){
+    var ul = $("recentList");
+    try {
+      var res = await fetch("/api/recent", { headers: { "Accept": "application/json" } });
+      var data = await res.json();
+      var items = Array.isArray(data) ? data : (data && (data.payments || data.items || data.recent)) || [];
+      if (!res.ok && !items.length) throw new Error(pretty(data));
+      if (!items.length){ ul.innerHTML = '<li class="muted">No settled checks yet. Run the agent above to make the first one.</li>'; return; }
+      ul.innerHTML = items.slice(0, 10).map(function(it){
+        var h = it.hash || it.transaction || "";
+        var when = it.created_at ? new Date(it.created_at) : null;
+        var whenTxt = when && !isNaN(when) ? when.toLocaleString() : (it.created_at || "");
+        return '<li><span class="hash">'+link(it.explorer || explorerFor(h), h)+'</span><span class="muted">'+esc(whenTxt)+'</span></li>';
+      }).join("");
+    } catch(e){
+      ul.innerHTML = '<li class="muted">Could not load recent payments.</li><li><pre>'+esc(String(e && e.message || e))+'</pre></li>';
+    }
+  }
+
+  $("runAgent").addEventListener("click", runAgent);
+  $("raw402").addEventListener("click", raw402);
+  $("refreshRecent").addEventListener("click", loadRecent);
+  loadRecent();
+})();
+</script>
+</body>
+</html>

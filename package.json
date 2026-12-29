@@ -1,0 +1,24 @@
+{
+  "name": "sealready-check-x402",
+  "version": "1.0.0",
+  "description": "Pay-per-request record sealing eligibility checks for AI agents, settled with x402 on Stellar testnet.",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js",
+    "agent": "node agent/cli.mjs"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@x402/core": "2.35.0",
+    "@x402/express": "2.35.0",
+    "@x402/fetch": "2.35.0",
+    "@x402/stellar": "2.35.0",
+    "dotenv": "16.6.1",
+    "express": "5.3.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
