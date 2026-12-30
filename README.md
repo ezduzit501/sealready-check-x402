@@ -11,6 +11,13 @@ Built for **Stellar Hacks: Full Orbit**.
 
 > Informational screening only. Not legal advice. Not a government or court service. Testnet only. No real money moves.
 
+## Judge quickstart (3 minutes)
+
+1. **Live, no setup:** open https://sealready-check-x402.vercel.app, press **Run the AI agent**. You watch the 402, the payment and the settled Stellar transaction, then the result. It takes about 7 seconds.
+2. **Tests, no keys:** `npm ci && npm test` runs 26 tests (rules engine, the x402 402 challenge, input guards, MCP handshake). No `.env` needed.
+3. **Proof:** open any transaction in the table under "Verify on-chain", or `GET /api/recent` for the latest paid checks.
+4. **Video:** `demo-60s.mp4` in this repo is a captioned walkthrough of a real run on Dec 30, 2026.
+
 ## Why
 
 People coming home from prison or jail often have to pay for a lawyer's consultation just to learn **if** they qualify to clear a record. Many never find out, so the record keeps blocking jobs and housing long after the sentence ended.
@@ -88,6 +95,7 @@ The demo page has a button that runs a server-side AI agent with its own testnet
 | Paid check, Arizona class 6 felony | [`e83ea21209d277fc60e79a20f43c6b2b9c9eef1ae4c7863ab2b154f88fa27746`](https://stellar.expert/explorer/testnet/tx/e83ea21209d277fc60e79a20f43c6b2b9c9eef1ae4c7863ab2b154f88fa27746) |
 | Paid check, Arkansas misdemeanor | [`29c72e9de7e2804870e73b57faeb3dd5d2589846bef5e09d970f9d069d32de5e`](https://stellar.expert/explorer/testnet/tx/29c72e9de7e2804870e73b57faeb3dd5d2589846bef5e09d970f9d069d32de5e) |
 | Paid check, Texas deferred misdemeanor | [`3fa3cb4f497f9e392d1fac779849c4f7f222d5a559b4b3cd158b5b82568b220b`](https://stellar.expert/explorer/testnet/tx/3fa3cb4f497f9e392d1fac779849c4f7f222d5a559b4b3cd158b5b82568b220b) |
+| Paid check, Arkansas misdemeanor (Dec 30 re-check of the live demo) | [`012f623afda56ba6ed5267b49270c0c7ef820a63c055771812c4d38625a30c21`](https://stellar.expert/explorer/testnet/tx/012f623afda56ba6ed5267b49270c0c7ef820a63c055771812c4d38625a30c21) |
 | Setup: agent buys testnet USDC with XLM on the DEX | [`5f1319534bc0a78adbf6c01b4d67f6096fee34515e95b574c3923d2218636580`](https://stellar.expert/explorer/testnet/tx/5f1319534bc0a78adbf6c01b4d67f6096fee34515e95b574c3923d2218636580) |
 
 Check any of them through the API too: https://sealready-check-x402.vercel.app/api/receipt?tx=e83ea21209d277fc60e79a20f43c6b2b9c9eef1ae4c7863ab2b154f88fa27746
@@ -197,12 +205,12 @@ const res = await fetchWithPay("https://sealready-check-x402.vercel.app/api/chec
 console.log(await res.json(), res.headers.get("PAYMENT-RESPONSE"));
 ```
 
-## Run locally
+## How to run
 
-Requires Node 20 or newer.
+Requires Node 20 or newer. Tests and the rules engine need no environment variables and no keys. Only the paid endpoint and the demo agent need the testnet keys listed in `.env.example` (testnet only, never mainnet, never commit them).
 
 ```bash
-npm install
+npm ci
 cp .env.example .env     # fill in Stellar TESTNET keys (see the comments in the file)
 npm test                 # 26 tests: rules engine, x402 402 challenge, guards, MCP handshake
 npm start                # http://localhost:3000
@@ -247,6 +255,13 @@ Rules version `2026-12-29`. Distilled from primary sources (state legislatures, 
 - **Arizona: sealing under A.R.S. 13-911.** Dismissed, acquitted or never-charged: no waiting period. Convictions wait from discharge: 10 years for class 2 or 3 felonies, 5 years for class 4 to 6 felonies, 3 years for class 1 misdemeanors, 2 years for class 2 or 3 misdemeanors. Dangerous, serious, violent or aggravated offenses and several sex offenses are excluded (13-911(O)). Set aside under 13-905 is noted as an alternative. Source: azleg.gov.
 
 The rules engine is a pure function with no dependencies. It never throws. It returns `needs_review` when the facts don't fit a clear rule.
+
+## What is real, what is mocked, what is unfinished
+
+- **Real:** every paid check settles a real USDC transfer on Stellar testnet through x402. The rules engine is real code with citations to primary sources.
+- **Simplified:** the rules are a screening, not a legal decision. Texas expunction paths return `needs_review` because the statute text could not be confirmed in time. The engine never calls a felony `likely_eligible`.
+- **Not built yet:** mainnet, more states, MPP onboarding, attorney referral. No users or partners are claimed.
+- **Demo wallet:** the live demo button pays from a server-side testnet wallet, rate limited per visitor.
 
 ## Safety and limits
 
