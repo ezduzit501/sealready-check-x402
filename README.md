@@ -284,6 +284,16 @@ The rules engine is a pure function with no dependencies. It never throws. It re
 - **James Hensley**, founder, SealReady. U.S. Army veteran. Builds justice tech for people coming home.
 - **Reclaimed Ventures LLC**, Conway, Arkansas.
 
+## Organizer checklist
+
+- Public repo with full source: this repo. API in `api/`, rules engine and x402 code in `lib/`, agent and MCP tool in `agent/`, demo page in `public/`.
+- Who it is for: AI agents and the tools behind legal-aid, reentry, and job-placement services that need a per-check record-sealing screening without a vendor account or subscription.
+- How it works: see "How it works" and "API reference" above. The paid endpoint is `GET /api/check` at $0.02 testnet USDC on `stellar:testnet`.
+- Stellar proof: USDC Stellar Asset Contract `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`, payTo `GBVNC4VAYKECS4MZ5YFY4KH5MYDZYPT6MLCUZP7KJDZNSNYLYMALXTI2`, and settled paid-check transactions in "Verify on-chain" above.
+- Live link: https://sealready-check-x402.vercel.app
+- Video: `demo-60s.mp4` in this repo is a captioned walkthrough of a real run. No YouTube or Vimeo link is claimed in this README.
+- Unfinished or mocked: testnet only, Arkansas, Texas, and Arizona only, screening rules simplified, Texas expunction paths return `needs_review`, no mainnet, no users or partners claimed. See "What is real, what is mocked, what is unfinished" above.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
