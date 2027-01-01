@@ -16,7 +16,7 @@ Built for **Stellar Hacks: Full Orbit**.
 1. **Live, no setup:** open https://sealready-check-x402.vercel.app, press **Run the AI agent**. You watch the 402, the payment and the settled Stellar transaction, then the result. It takes about 7 seconds.
 2. **Tests, no keys:** `npm ci && npm test` runs 26 tests (rules engine, the x402 402 challenge, input guards, MCP handshake). No `.env` needed.
 3. **Proof:** open any transaction in the table under "Verify on-chain", or `GET /api/recent` for the latest paid checks.
-4. **Video:** `demo-60s.mp4` in this repo is a captioned walkthrough of a real run on Dec 30, 2026.
+4. **Video:** https://youtu.be/uPaZJxLwkjM Secondary MP4: `demo-60s.mp4` in this repo is a captioned walkthrough of a real run on Dec 30, 2026.
 
 ## Why
 
@@ -291,7 +291,7 @@ The rules engine is a pure function with no dependencies. It never throws. It re
 - How it works: see "How it works" and "API reference" above. The paid endpoint is `GET /api/check` at $0.02 testnet USDC on `stellar:testnet`.
 - Stellar proof: USDC Stellar Asset Contract `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`, payTo `GBVNC4VAYKECS4MZ5YFY4KH5MYDZYPT6MLCUZP7KJDZNSNYLYMALXTI2`, and settled paid-check transactions in "Verify on-chain" above.
 - Live link: https://sealready-check-x402.vercel.app
-- Video: `demo-60s.mp4` in this repo is a captioned walkthrough of a real run. No YouTube or Vimeo link is claimed in this README.
+- Video: `demo-60s.mp4` in this repo is a captioned walkthrough of a real run. YouTube: https://youtu.be/uPaZJxLwkjM (MP4 secondary).
 - Unfinished or mocked: testnet only, Arkansas, Texas, and Arizona only, screening rules simplified, Texas expunction paths return `needs_review`, no mainnet, no users or partners claimed. See "What is real, what is mocked, what is unfinished" above.
 
 ## License
